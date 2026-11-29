@@ -20,7 +20,8 @@ from workspace.workspace import Workspace
 USAGE = """\
 usage: ksef [command]
   (none) [--no-open]             start the page in the browser (invoices, sending, KSeF) + a small menu here
-         [--test-envs]           also offer the KSeF test and demo environments (default: production only)
+         [--test-envs]           also offer the KSeF test and demo environments (default: production only;
+                                 KSEF_TEST_ENVS=1 does the same)
   config                         edit config.json (seller, buyers, defaults)
   token [--env E]                store a KSeF token in the macOS Keychain (default prod; E: test|demo|prod)
   test-nip                       show/create the fake NIP for the test environment
@@ -72,11 +73,12 @@ def run(args: list[str], ws: Workspace | None = None) -> None:
         return paths(ws)
     if command not in ("", "config", "token", "test-nip", "run"):
         raise ValueError(f"unknown command '{command}'\n{USAGE}")
-    envs = list(Env) if opts.test_envs else [Env.PROD]
+    test_envs = opts.test_envs or os.environ.get("KSEF_TEST_ENVS") == "1"
+    envs = list(Env) if test_envs else [Env.PROD]
     ensure_config(ws, interactive=command in ("", "config"))
     match command:
         case "":
-            serve(ws, open_page=not opts.no_open, test_envs=opts.test_envs)
+            serve(ws, open_page=not opts.no_open, test_envs=test_envs)
         case "config":
             shell.edit_config(ws)
         case "token":

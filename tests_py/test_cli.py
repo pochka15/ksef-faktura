@@ -184,3 +184,14 @@ def test_serve_starts_a_local_page_server_on_a_free_port(home, monkeypatch):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_ksef_test_envs_in_the_environment_works_like_the_flag(ws, monkeypatch):
+    seen: list[bool] = []
+    monkeypatch.setattr(cli, "serve", lambda _ws, *, open_page, test_envs: seen.append(test_envs))
+    cli.main([], ws)
+    monkeypatch.setenv("KSEF_TEST_ENVS", "1")
+    cli.main([], ws)
+    monkeypatch.delenv("KSEF_TEST_ENVS")
+    cli.main(["--test-envs"], ws)
+    assert seen == [False, True, True]

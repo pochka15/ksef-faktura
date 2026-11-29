@@ -9,7 +9,7 @@ from workspace import Workspace
 def _default() -> Workspace:
     from django.conf import settings
 
-    return Workspace(envs=settings.KSEF_ENVS)
+    return Workspace(envs=settings.KSEF_ENVS, cache_invoices=True)
 
 
 factory: Callable[[], Workspace] = _default

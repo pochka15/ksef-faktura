@@ -13,7 +13,7 @@ from faktura.env import Env
 from faktura.model import Invoice, Model, Original, Party, Seller
 from faktura.money import Money
 from faktura.xml import fa3
-from ksef_api import Client, InvoiceMeta
+from ksef_api import Client, InvoiceMeta, OutcomeUnknown, Rejected
 from workspace.store import SentRecord, Stored, WorkspaceError, is_ksef_number, read, write
 from workspace.workspace import Workspace
 
@@ -167,6 +167,14 @@ def plan_send(ws: Workspace, stored: Stored, env: Env) -> SendPlan:
     validate.xsd(xml)
     t = inv.totals()
     lang = inv.language
+    if (pending := stored.pending(env)) is not None:
+        when = pending.sent_at.isoformat().replace("+00:00", "Z")
+        return SendPlan(
+            f"{inv.number} was uploaded to KSeF {env.value} on {when} but KSeF did not confirm it then.\n"
+            f"  Sending now uploads nothing: it asks KSeF for that upload's result (invoice reference "
+            f"{pending.invoice_reference}) and records it.",
+            "yes" if env != Env.PROD else inv.number,
+        )
     summary = [
         f"Send to KSeF {env.value.upper()} ({env.api_url}) as NIP {nip}:",
         f"  invoice {number}, issued {inv.issue_date}, buyer {inv.buyer.name} ({inv.buyer.id_text()}), "
@@ -198,13 +206,27 @@ def send(ws: Workspace, stored: Stored, env: Env, log: Callable[[str], None]) ->
     """Call only after the user confirmed `plan_send`. Progress goes to `log`."""
     token = ws.tokens.token(env)
     nip = ws.config().context_nip(env)
-    xml, number = xml_for(ws, stored, env)
+    pending = stored.pending(env)
+    xml, number = xml_for(ws, stored, env) if pending is None else ("", pending.sent_number)
     client = Client(ws.transport(), env)
     log(f"logging in to KSeF {env.value} as {nip}...")
     client.authenticate(nip, token)
     try:
-        log(f"sending {number}...")
-        sent = client.send_invoice(xml.encode("utf-8"))
+        if pending is None:
+            log(f"sending {number}...")
+            sent = client.send_invoice(xml.encode("utf-8"))
+        else:
+            log(f"checking the earlier upload of {number}...")
+            sent = client.resume(pending.session_reference, pending.invoice_reference)
+    except OutcomeUnknown as e:
+        ws.record_pending(stored, env, e.session_reference, e.invoice_reference, number)
+        raise WorkspaceError(
+            f"{e}\n{stored.invoice.number} may already be in KSeF {env.value}. Send it again later: that only "
+            "asks KSeF for this upload's result, it does not upload a second copy."
+        ) from None
+    except Rejected:
+        ws.clear_pending(stored, env)
+        raise
     finally:
         client.logout()
     record = ws.record_sent(stored, env, sent, number, ws.clock())

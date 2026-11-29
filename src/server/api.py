@@ -3,6 +3,7 @@ What the page can ask for; no logic of its own beyond turning typed form text in
 
 from datetime import date
 from pathlib import Path
+from typing import NamedTuple
 
 from faktura import inspect, pdf, validate
 from faktura.env import Env
@@ -87,18 +88,27 @@ def _parse_rate(rate: FormRate) -> ExchangeRate | None:
     return ExchangeRate(rate=Rate.parse(rate.rate), table=rate.table.strip(), date=day)
 
 
-def _resolve(ws: Workspace, form: Form) -> tuple[Invoice, list[str]]:
-    """Parses the lines (blank rows are skipped) and fills defaults like a JSON job would. Problems with
-    single lines come back separately, so the rest of the form still previews."""
-    lines: list[Line] = []
+class _Resolved(NamedTuple):
+    invoice: Invoice
+    problems: list[str]
+    """Lines that did not parse, and a bad exchange rate: the rest of the form still previews."""
+    rows: list[Line | None]
+    """Per form row (blank and broken rows are None), so the page can show each row's net amount."""
+
+
+def _resolve(ws: Workspace, form: Form) -> _Resolved:
+    """Parses the lines (blank rows are skipped) and fills defaults like a JSON job would."""
+    rows: list[Line | None] = []
     problems: list[str] = []
     for i, row in enumerate(form.lines, start=1):
-        if _is_blank(row):
-            continue
-        try:
-            lines.append(_parse_line(row))
-        except ValueError as e:
-            problems.append(f"line {i}: {e}")
+        parsed = None
+        if not _is_blank(row):
+            try:
+                parsed = _parse_line(row)
+            except ValueError as e:
+                problems.append(f"line {i}: {e}")
+        rows.append(parsed)
+    lines = [line for line in rows if line is not None]
     rate = None
     if form.exchange_rate is not None:
         try:
@@ -125,7 +135,20 @@ def _resolve(ws: Workspace, form: Form) -> tuple[Invoice, list[str]]:
     invoice = draft.invoice
     if invoice.currency == "PLN":
         invoice.exchange_rate = None
-    return invoice, problems
+    _keep_buyer(ws, form, invoice)
+    return _Resolved(invoice, problems, rows)
+
+
+def _keep_buyer(ws: Workspace, form: Form, invoice: Invoice) -> None:
+    """Editing with no buyer picked keeps the buyer exactly as saved, even one that is not (or no longer) in
+    config. For a correction, the buyer before is still the original's."""
+    if form.buyer is not None or form.replaces is None or not ws.exists(form.replaces):
+        return
+    kept = ws.find(form.replaces).invoice.buyer
+    before = invoice.buyer  # what `build` chose: the default buyer, or the original's for a correction
+    invoice.buyer = kept.model_copy(deep=True)
+    if invoice.correction is not None:
+        invoice.correction.buyer_before = before if kept != before else None
 
 
 def state(ws: Workspace, _q: StateQuery) -> State:
@@ -155,14 +178,7 @@ def state(ws: Workspace, _q: StateQuery) -> State:
 
 
 def draft(ws: Workspace, req: FormReq) -> DraftReply:
-    # Per form row (blank and broken rows included), so the page can show each row's net amount.
-    parsed: list[Line | None] = []
-    for row in req.form.lines:
-        try:
-            parsed.append(None if _is_blank(row) else _parse_line(row))
-        except ValueError:
-            parsed.append(None)
-    invoice, line_errors = _resolve(ws, req.form)
+    invoice, line_errors, parsed = _resolve(ws, req.form)
     lang = invoice.language
     problems = validate.check(invoice, ws.today)
     last = None
@@ -186,13 +202,12 @@ def draft(ws: Workspace, req: FormReq) -> DraftReply:
 
 
 def draft_pdf(ws: Workspace, req: FormReq) -> bytes:
-    invoice, _ = _resolve(ws, req.form)
-    return pdf.render(invoice)
+    return pdf.render(_resolve(ws, req.form).invoice)
 
 
 def save(ws: Workspace, req: FormReq) -> SaveReply:
     """Validates, writes the PDF and keeps the invoice (same as `generate` in JSON mode)."""
-    invoice, line_errors = _resolve(ws, req.form)
+    invoice, line_errors, _ = _resolve(ws, req.form)
     if line_errors:
         raise ValueError("\n".join(line_errors))
     if req.form.replaces != invoice.number and ws.exists(invoice.number):
@@ -239,7 +254,7 @@ def invoice(ws: Workspace, q: NumberQuery) -> InvoiceReply:
         sent=sent,
         dir=str(stored.dir),
         pdf=str(ws.pdf_path(inv)),
-        locked=Env.PROD.value in sent or Env.DEMO.value in sent,
+        locked=any(env.value in sent or stored.pending(env) is not None for env in (Env.PROD, Env.DEMO)),
         correction=correction,
         corrections=corrections,
         cannot_correct=cannot_correct,

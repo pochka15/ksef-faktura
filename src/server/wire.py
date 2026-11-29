@@ -16,7 +16,7 @@ EnvName = Literal["test", "demo", "prod"]
 
 
 class Reply(BaseModel):
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
 
 class Request(BaseModel):

@@ -27,6 +27,11 @@ On `prod` you confirm by typing the **invoice number**, not `yes`. After accepta
 - The invoice is locked: **Edit** is disabled and saving over that number is refused. Mistakes are fixed with
   a correction invoice, below.
 
+If KSeF takes the invoice but does not confirm it in time (it is busy, or the connection drops), the send ends
+with "may already be in KSeF" and `pending-prod.json` remembers the upload; the invoice is locked meanwhile.
+Send it again later: that uploads nothing, it only asks KSeF for that upload's result and then records the KSeF
+number (or, if KSeF rejected it, clears the record so you can fix and send).
+
 ## Corrections (faktura korygująca)
 
 An invoice in KSeF can't be changed or deleted. If it was wrong (hours, price, VAT rate, the buyer's data), open

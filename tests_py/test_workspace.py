@@ -87,6 +87,19 @@ def test_regenerating_forgets_test_sends_but_a_prod_invoice_is_locked(ws, stored
     assert summary(ws.find()).sent == {"prod": "P"}
 
 
+def test_an_unreadable_sent_record_is_an_error_not_unsent(ws, stored):
+    prod = Sent(ksef_number="P", session_reference="S", invoice_reference="I")
+    ws.record_sent(stored, Env.PROD, prod, "1/09/2026", ws.clock())
+    path = stored.dir / "sent-prod.json"
+    path.write_text(path.read_text().replace('"ksef_number"', '"ksef_numer"'))
+    with pytest.raises(WorkspaceError, match=r"sent-prod\.json.*do not delete it"):
+        stored.sent(Env.PROD)
+    with pytest.raises(WorkspaceError, match=r"sent-prod\.json"):
+        ops.generate(ws, sample())
+    with pytest.raises(WorkspaceError, match=r"sent-prod\.json"):
+        ops.plan_send(ws, stored, Env.PROD)
+
+
 def test_the_config_is_loaded_fresh_and_smart_quotes_are_repaired(ws, home):
     text = (home / "config.json").read_text()
     (home / "config.json").write_text(text.replace('"language": "pl"', "“language”: “en”"))
@@ -113,3 +126,18 @@ def test_the_default_home_follows_ksef_home(monkeypatch, tmp_path):
     assert Workspace().home == tmp_path / "elsewhere"
     monkeypatch.delenv("KSEF_HOME")
     assert Workspace(user_home=tmp_path).home == Workspace().home == tmp_path / "home" / ".config" / "ksef"
+
+
+def test_a_caching_workspace_reads_the_invoices_once_until_it_saves(home, monkeypatch):
+    from workspace import workspace as workspace_module
+
+    ws = Workspace(home, today=date(2026, 10, 8), cache_invoices=True)
+    ops.generate(ws, sample())
+    loads: list[object] = []
+    real = workspace_module.load_invoice
+    monkeypatch.setattr(workspace_module, "load_invoice", lambda p: loads.append(p) or real(p))
+    ws.find(), ws.exists("1/09/2026"), ws.next_number(date(2026, 9, 30))
+    assert len(loads) == 1
+    second = sample().model_copy(update={"number": "2/09/2026"})
+    ops.generate(ws, second)
+    assert ws.exists("2/09/2026"), "saving drops the cache"

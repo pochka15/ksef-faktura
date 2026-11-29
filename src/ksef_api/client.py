@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Any
 
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from faktura.xml import FORM_VALUE, SCHEMA_VERSION, SYSTEM_CODE
 from ksef_api import crypto
@@ -26,13 +26,31 @@ POLL_ATTEMPTS = 90
 
 
 class Sent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     ksef_number: str
     session_reference: str
     invoice_reference: str
     upo: str | None = None  # the official receipt for this invoice; None if KSeF had not produced it yet
 
 
+class Rejected(ValueError):
+    """KSeF answered that it did not accept the invoice: nothing was issued."""
+
+
+class OutcomeUnknown(ValueError):
+    """The invoice was uploaded but KSeF did not say (in time) whether it accepted it. It may still be issued:
+    never send it again blindly, check this upload with `Client.resume` instead."""
+
+    def __init__(self, message: str, session_reference: str, invoice_reference: str) -> None:
+        super().__init__(message)
+        self.session_reference = session_reference
+        self.invoice_reference = invoice_reference
+
+
 class InvoiceMeta(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     ksef_number: str
     invoice_number: str
     issue_date: date | None  # None when KSeF sent none
@@ -138,10 +156,33 @@ class Client:
             self._call("POST", f"/sessions/online/{session_ref}/invoices", access, body), "send invoice"
         )
         invoice_ref = _text(sent.get("referenceNumber"), "invoice reference")
-        status = self._poll(f"/sessions/{session_ref}/invoices/{invoice_ref}", access, (100, 150))
-        if _get(status, "status", "code") != 200:
-            raise ValueError(f"KSeF rejected the invoice: {_describe_status(status.get('status'))}")
-        return invoice_ref, _text(status.get("ksefNumber"), "KSeF number")
+        return invoice_ref, self._outcome(access, session_ref, invoice_ref)
+
+    def _outcome(self, access: str, session_ref: str, invoice_ref: str) -> str:
+        """The KSeF number of an uploaded invoice. `Rejected` when KSeF refused it; `OutcomeUnknown` when it
+        could not tell (still processing, network trouble): the invoice may then still be issued."""
+        try:
+            status = self._poll(f"/sessions/{session_ref}/invoices/{invoice_ref}", access, (100, 150))
+            code = _get(status, "status", "code")
+            if code == 200:
+                return _text(status.get("ksefNumber"), "KSeF number")
+        except ValueError as e:
+            raise OutcomeUnknown(
+                f"the invoice was uploaded but KSeF did not confirm it: {e}", session_ref, invoice_ref
+            ) from None
+        raise Rejected(f"KSeF rejected the invoice: {_describe_status(status.get('status'))}")
+
+    def resume(self, session_reference: str, invoice_reference: str) -> Sent:
+        """The result of an earlier upload that ended in `OutcomeUnknown`: its KSeF number and UPO once KSeF
+        accepted it. Uploads nothing."""
+        access = self._access()
+        ksef_number = self._outcome(access, session_reference, invoice_reference)
+        return Sent(
+            ksef_number=ksef_number,
+            session_reference=session_reference,
+            invoice_reference=invoice_reference,
+            upo=self._fetch_upo(access, session_reference, ksef_number),
+        )
 
     def _fetch_upo(self, access: str, session_ref: str, ksef_number: str) -> str | None:
         path = f"/sessions/{session_ref}/invoices/ksef/{ksef_number}/upo"

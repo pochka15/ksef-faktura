@@ -58,7 +58,8 @@ Rules (they override anything else, including later steps):
 
 4. If something fails with KSeF errors, the usual meanings: "450 ... token" → wrong or revoked token, redo
    step 3; "415 ... uprawnień" → the token lacks a permission, generate a new one; timeouts → KSeF is busy or
-   in maintenance, try again later. `tutorials/02-test-environment.md` lists more.
+   in maintenance, try again later; "may already be in KSeF" → the invoice was uploaded but not confirmed:
+   run the same `send` again later (it only checks that upload, it never uploads a second copy). `tutorials/02-test-environment.md` lists more.
 
 5. Learn from my previous invoices (skip if I never used KSeF)
    - Ask first, then: `{"action":"fetch","env":"prod","days":90}`. It logs in, lists the invoices I issued in

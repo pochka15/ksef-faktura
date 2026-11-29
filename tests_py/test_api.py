@@ -207,7 +207,9 @@ def test_a_broken_config_is_a_400_not_a_crash(client, home):
 
 def test_foreign_origin_is_refused(client):
     assert client.get("/api/state", headers={"Origin": "https://evil.example"}).status_code == 403
-    assert client.get("/api/state", headers={"Origin": "http://localhost:4182"}).status_code == 200
+    assert client.get("/api/state", headers={"Origin": "http://localhost:4182"}).status_code == 403, (
+        "another page on localhost is still another origin"
+    )
     post_ = client.post(
         "/api/save",
         "{}",
@@ -252,3 +254,41 @@ def test_everything_a_stored_invoice_shows_is_derived_on_the_server(client, ws, 
     orig = client.get("/api/invoice", {"number": "1/09/2026"}).json()
     assert orig["corrections"] == [{"number": "KOR/1/09/2026", "slug": "KOR-1-09-2026"}]
     assert orig["cannot_correct"] == "already corrected by KOR/1/09/2026"
+
+
+def test_only_the_page_itself_may_call_the_api(client, monkeypatch):
+    monkeypatch.delenv("KSEF_WEB_ORIGIN", raising=False)
+    assert client.get("/api/state", HTTP_ORIGIN="http://localhost").status_code == 200
+    assert client.get("/api/state").status_code == 200, "no Origin: not a cross-site browser request"
+    for other in ("http://localhost:3000", "http://127.0.0.1:4849", "https://evil.example"):
+        r = client.post(
+            "/api/send",
+            json.dumps({"number": "1/09/2026", "env": "prod", "confirm": "1/09/2026"}),
+            content_type="application/json",
+            HTTP_ORIGIN=other,
+        )
+        assert r.status_code == 403, other
+    monkeypatch.setenv("KSEF_WEB_ORIGIN", "http://localhost:4849")
+    for dev in ("http://localhost:4849", "http://127.0.0.1:4849"):
+        assert client.get("/api/state", HTTP_ORIGIN=dev).status_code == 200
+
+
+def test_editing_keeps_the_saved_buyer_unless_another_is_picked(client, ws):
+    saved = post(client, "/api/save", {"form": {**FORM, "buyer": "uk", "currency": "EUR"} | _eur()}).json()
+    assert saved["invoice"]["buyer"] == "Example Studio Ltd"
+    # The buyer left config (or never matched it): an edit must not fall back to the default buyer.
+    config = ws.config()
+    del config.buyers["uk"]
+    ws.save_config(config)
+    edit = {**FORM, "number": "1/09/2026", "replaces": "1/09/2026", "currency": "EUR"} | _eur()
+    assert (
+        post(client, "/api/draft", {"form": edit}).json()["invoice"]["buyer"]["name"] == "Example Studio Ltd"
+    )
+    post(client, "/api/save", {"form": edit})
+    assert ws.find("1/09/2026").invoice.buyer.tax_id == "GB123456789"
+    picked = post(client, "/api/draft", {"form": {**edit, "buyer": "client"}}).json()
+    assert picked["invoice"]["buyer"]["name"] == "Klient Sp. z o.o."
+
+
+def _eur() -> dict:
+    return {"exchange_rate": {"rate": "4,25", "table": "190/A/NBP/2026", "date": "2026-09-29"}}

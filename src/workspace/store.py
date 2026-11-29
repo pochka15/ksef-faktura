@@ -31,6 +31,19 @@ class SentRecord(Model):
         return self.model_dump_json(indent=2) + "\n"
 
 
+class PendingRecord(Model):
+    """`pending-<env>.json`: an upload KSeF did not confirm in time. It may be issued; the next send checks it
+    instead of uploading again."""
+
+    session_reference: str
+    invoice_reference: str
+    sent_at: datetime
+    sent_number: str
+
+    def to_json(self) -> str:
+        return self.model_dump_json(indent=2) + "\n"
+
+
 @dataclass(frozen=True)
 class Stored:
     dir: Path
@@ -43,12 +56,24 @@ class Stored:
     def xml(self) -> str:
         return read(self.xml_path)
 
+    def pending(self, env: Env) -> PendingRecord | None:
+        return _record(self.dir / f"pending-{env.value}.json", PendingRecord, env)
+
     def sent(self, env: Env) -> SentRecord | None:
-        path = self.dir / f"sent-{env.value}.json"
-        try:
-            return SentRecord.model_validate_json(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
+        """None only when there is no record. A record that does not load is an error, never "not sent":
+        treating it as unsent would unlock the invoice and allow sending it twice."""
+        return _record(self.dir / f"sent-{env.value}.json", SentRecord, env)
+
+
+def _record[R: Model](path: Path, kind: type[R], env: Env) -> R | None:
+    if not path.exists():
+        return None
+    try:
+        return kind.model_validate_json(read(path))
+    except ValidationError as e:
+        raise WorkspaceError(
+            f"{path}: {describe(e)} (this invoice went to KSeF {env.value}; fix the file, do not delete it)"
+        ) from None
 
 
 def read(path: Path) -> str:

@@ -221,3 +221,44 @@ def test_env_restriction(ws):
 def test_today_can_be_a_function(ws):
     ws._today = lambda: date(2027, 1, 2)
     assert ws.today == date(2027, 1, 2)
+
+
+def test_an_unconfirmed_prod_send_is_checked_not_uploaded_again(ws, stored, http):
+    script(
+        http,
+        [
+            *send()[:8],  # login, key, open session, upload
+            *[(200, '{"status":{"code":150}}')] * 90,
+            (204, ""),  # close
+            (204, ""),  # logout
+        ],
+    )
+    with pytest.raises(ValueError, match="may already be in KSeF prod"):
+        ops.send_confirmed(ws, stored, Env.PROD, "1/09/2026", print)
+    assert stored.sent(Env.PROD) is None and stored.pending(Env.PROD) is not None
+    with pytest.raises(ValueError, match="uploaded to KSeF prod without a confirmation"):
+        ops.generate(ws, sample())
+    plan = ops.plan_send(ws, stored, Env.PROD)
+    assert "uploads nothing" in plan.summary and plan.confirmation == "1/09/2026"
+
+    http.requests.clear()
+    script(
+        http,
+        [
+            *send()[:5],  # login
+            (200, f'{{"status":{{"code":200}},"ksefNumber":"{KSEF_NUMBER}"}}'),
+            (200, "<UPO/>"),
+            (204, ""),
+        ],
+    )
+    record = ops.send_confirmed(ws, stored, Env.PROD, "1/09/2026", print)
+    assert record.ksef_number == KSEF_NUMBER and stored.pending(Env.PROD) is None
+    assert not any("/invoices" in p and p.startswith("POST") for p in http.paths()), "nothing uploaded"
+
+
+def test_a_rejected_check_of_an_earlier_upload_clears_it(ws, stored, http):
+    ws.record_pending(stored, Env.PROD, "S1", "I1", "1/09/2026")
+    script(http, [*send()[:5], (200, '{"status":{"code":450,"description":"Błąd"}}'), (204, "")])
+    with pytest.raises(ValueError, match="rejected"):
+        ops.send_confirmed(ws, stored, Env.PROD, "1/09/2026", print)
+    assert stored.pending(Env.PROD) is None and stored.sent(Env.PROD) is None

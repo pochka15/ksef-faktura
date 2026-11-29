@@ -4,9 +4,9 @@ from datetime import UTC, datetime
 import pytest
 
 from ksef_api import crypto
-from ksef_api.client import Client
+from ksef_api.client import Client, OutcomeUnknown, Rejected
 from ksef_api.env import Env, parse_env
-from ksef_api.http import FakeTransport, TransportError
+from ksef_api.http import FakeTransport, Response, TransportError
 from ksef_fixtures import TEST_CERT_B64, aes_decrypt, rsa_decrypt
 
 
@@ -145,11 +145,35 @@ def test_a_rejected_invoice_still_closes_the_session():
             (204, ""),
         ]
     )
-    with pytest.raises(ValueError) as e:
+    with pytest.raises(Rejected) as e:
         c.send_invoice(b"<Faktura/>")
     assert "440 Duplikat faktury" in str(e.value)
     assert 'originalKsefNumber="X"' in str(e.value)
     assert http.paths()[-1] == "POST /sessions/online/S1/close"
+
+
+def test_an_unconfirmed_upload_is_unknown_not_rejected_and_can_be_resumed():
+    c, http = authenticated(
+        [
+            (200, keys("SymmetricKeyEncryption")),
+            (201, '{"referenceNumber":"S1"}'),
+            (202, '{"referenceNumber":"I1"}'),
+            *[(200, '{"status":{"code":150}}')] * 90,
+            (204, ""),
+        ]
+    )
+    with pytest.raises(OutcomeUnknown, match="uploaded but KSeF did not confirm it") as e:
+        c.send_invoice(b"<Faktura/>")
+    assert (e.value.session_reference, e.value.invoice_reference) == ("S1", "I1")
+    assert http.paths()[-1] == "POST /sessions/online/S1/close"
+
+    http.replies.extend(
+        Response(s, b) for s, b in [(200, '{"status":{"code":200},"ksefNumber":"K"}'), (200, "<UPO/>")]
+    )
+    http.requests.clear()
+    sent = c.resume("S1", "I1")
+    assert (sent.ksef_number, sent.upo) == ("K", "<UPO/>")
+    assert http.paths() == ["GET /sessions/S1/invoices/I1", "GET /sessions/S1/invoices/ksef/K/upo"]
 
 
 def test_missing_upo_is_none_after_retries():

@@ -68,14 +68,12 @@ const correctionForm = ({ invoice }: InvoiceReply): Form => ({
 })
 
 /** The saved invoice as the form that would produce it again. */
-const editForm = ({ invoice }: InvoiceReply, st: State): Form => {
-  const id = invoice.buyer.nip || invoice.buyer.tax_id
-  const key = st.buyers.find((b) => b.nip === id)?.key
+const editForm = ({ invoice }: InvoiceReply): Form => {
   const fx = invoice.exchange_rate
   const c = invoice.correction
   return {
-    // A correction that kept the original's buyer keeps it.
-    buyer: c && !c.buyer_before ? null : (key ?? null),
+    // null keeps the buyer exactly as saved on the invoice; picking one from config replaces it.
+    buyer: null,
     language: invoice.language,
     number: invoice.number,
     issue_date: invoice.issue_date,
@@ -110,7 +108,7 @@ export const EditorPage = ({ st, mode, slug }: PageProps) => {
   if (stored.error) return <Notice text={stored.error.message} />
   if (!stored.data) return <Skeleton className="h-40" />
   const initial =
-    mode === "edit" ? editForm(stored.data, st) : correctionForm(stored.data)
+    mode === "edit" ? editForm(stored.data) : correctionForm(stored.data)
   return <EditorForm st={st} mode={mode} slug={slug} initial={initial} />
 }
 
@@ -176,7 +174,9 @@ const EditorForm = ({ st, mode, slug, initial }: FormProps) => {
     (hasLines || isCorrection) &&
     !clash &&
     !saving
-  const buyerKey = form.buyer ?? (isCorrection ? "" : (st.default_buyer ?? ""))
+  // "" = the buyer as saved on the invoice being edited, or as on the corrected original.
+  const keptFrom = form.replaces ?? form.corrects
+  const buyerKey = form.buyer ?? (keptFrom ? "" : (st.default_buyer ?? ""))
 
   const getRate = async () => {
     setRateBusy(true)
@@ -277,8 +277,8 @@ const EditorForm = ({ st, mode, slug, initial }: FormProps) => {
                   value={buyerKey}
                   onChange={(v) => patch({ buyer: v || null })}
                   options={[
-                    ...(isCorrection
-                      ? [["", `As on ${form.corrects}`] as [string, string]]
+                    ...(keptFrom
+                      ? [["", `As on ${keptFrom}`] as [string, string]]
                       : []),
                     ...st.buyers.map((b): [string, string] => [
                       b.key,

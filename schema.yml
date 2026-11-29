@@ -313,6 +313,7 @@ paths:
 components:
   schemas:
     BuyerView:
+      additionalProperties: false
       properties:
         key:
           title: Key
@@ -334,6 +335,7 @@ components:
       title: BuyerView
       type: object
     CompareReply:
+      additionalProperties: false
       properties:
         ours:
           title: Ours
@@ -402,6 +404,7 @@ components:
       title: Correction
       type: object
     CorrectionRef:
+      additionalProperties: false
       properties:
         number:
           title: Number
@@ -415,6 +418,7 @@ components:
       title: CorrectionRef
       type: object
     CorrectionView:
+      additionalProperties: false
       properties:
         reason:
           title: Reason
@@ -451,6 +455,7 @@ components:
       title: CorrectionView
       type: object
     Diff:
+      additionalProperties: false
       properties:
         path:
           title: Path
@@ -468,6 +473,7 @@ components:
       title: Diff
       type: object
     DraftReply:
+      additionalProperties: false
       description: 'Live preview of the form: resolved fields, totals as printed,
         and what would block saving.'
       properties:
@@ -516,6 +522,7 @@ components:
       title: DraftReply
       type: object
     ErrorReply:
+      additionalProperties: false
       properties:
         error:
           title: Error
@@ -546,6 +553,7 @@ components:
       title: ExchangeRate
       type: object
     FetchReply:
+      additionalProperties: false
       properties:
         count:
           title: Count
@@ -830,6 +838,7 @@ components:
       title: Invoice
       type: object
     InvoiceReply:
+      additionalProperties: false
       description: One invoice with its checks and where it was sent.
       properties:
         invoice:
@@ -910,6 +919,7 @@ components:
       title: Lang
       type: string
     LastInvoice:
+      additionalProperties: false
       properties:
         number:
           title: Number
@@ -991,6 +1001,7 @@ components:
       title: LineView
       type: object
     NbpReply:
+      additionalProperties: false
       properties:
         rate:
           title: Rate
@@ -1034,6 +1045,7 @@ components:
       title: NumberReq
       type: object
     OpenReply:
+      additionalProperties: false
       properties:
         pdf:
           title: Pdf
@@ -1118,6 +1130,7 @@ components:
       title: Party
       type: object
     PlanReply:
+      additionalProperties: false
       properties:
         summary:
           title: Summary
@@ -1131,6 +1144,7 @@ components:
       title: PlanReply
       type: object
     SaveReply:
+      additionalProperties: false
       properties:
         pdf:
           title: Pdf
@@ -1226,6 +1240,7 @@ components:
       title: Seller
       type: object
     SellerView:
+      additionalProperties: false
       properties:
         name:
           title: Name
@@ -1239,6 +1254,7 @@ components:
       title: SellerView
       type: object
     SendReply:
+      additionalProperties: false
       properties:
         sent:
           $ref: '#/components/schemas/SentRecord'
@@ -1303,6 +1319,7 @@ components:
       title: SentRecord
       type: object
     State:
+      additionalProperties: false
       description: 'Everything the page shows around the editor: who we are, buyers,
         invoices, fetched XML.'
       properties:

@@ -27,7 +27,15 @@ from faktura.model import Invoice, Line, number_for, slug
 from faktura.model import now as utc_now
 from ksef_api import Request, Response, Sent, Transport, TransportError, UrllibTransport
 from workspace.keychain import MacKeychain, TokenStore
-from workspace.store import SentRecord, Stored, WorkspaceError, is_ksef_number, load_invoice, write
+from workspace.store import (
+    PendingRecord,
+    SentRecord,
+    Stored,
+    WorkspaceError,
+    is_ksef_number,
+    load_invoice,
+    write,
+)
 
 
 def default_home() -> Path:
@@ -65,10 +73,13 @@ class Workspace:
         tokens: TokenStore | None = None,
         opener: Callable[[Path], None] | None = None,
         envs: Sequence[Env] = tuple(Env),
+        cache_invoices: bool = False,
     ) -> None:
         """`home`: the data folder. `user_home`: what `~` in `output_dir` means. `today`: a date or a function
         (default: the local date); `clock`: the moment stamped on invoices and sends; `transport`: makes the
-        HTTP transport for KSeF and NBP; `envs`: the KSeF environments in use (the page offers only some)."""
+        HTTP transport for KSeF and NBP; `envs`: the KSeF environments in use (the page offers only some).
+        `cache_invoices`: load the stored invoices once and reuse them until `save`; only for a short-lived
+        workspace (the server makes one per request), since files changed by others are then not seen."""
         self.home = Path(home) if home is not None else default_home()
         self.user_home = Path(user_home) if user_home is not None else Path.home()
         self._today = today
@@ -77,6 +88,8 @@ class Workspace:
         self.tokens: TokenStore = tokens if tokens is not None else MacKeychain()
         self.opener = opener or _open_file
         self.envs: tuple[Env, ...] = tuple(envs)
+        self._cache_invoices = cache_invoices
+        self._invoices: list[Stored] | None = None
 
     # -- time and environments
 
@@ -139,8 +152,13 @@ class Workspace:
 
     def invoices(self) -> list[Stored]:
         """Every stored invoice, oldest first. One that does not load is an error naming its file."""
+        if self._invoices is not None:
+            return list(self._invoices)
         out = [Stored(p, load_invoice(p / "invoice.json")) for p in self.invoice_dirs()]
-        return sorted(out, key=lambda s: (s.invoice.issue_date, s.invoice.created_at))
+        out.sort(key=lambda s: (s.invoice.issue_date, s.invoice.created_at))
+        if self._cache_invoices:
+            self._invoices = out
+        return list(out)
 
     def find(self, number: str | None = None) -> Stored:
         """By number (`1/09/2026` or `1-09-2026`), or the latest when None."""
@@ -187,13 +205,19 @@ class Workspace:
                     f"{invoice.number} is already in KSeF {env.value} as {sent.ksef_number}; "
                     "issue a correction instead of changing it"
                 )
+            if existing.pending(env) is not None:
+                raise WorkspaceError(
+                    f"{invoice.number} was uploaded to KSeF {env.value} without a confirmation; "
+                    "send it again to check the result before changing it"
+                )
 
     def save(self, invoice: Invoice, xml: str) -> Stored:
         """Writes `invoice.json` + `invoice.xml`. Regenerating is fine until it reached KSeF demo/prod; it
         forgets test sends."""
         self.check_unlocked(invoice)
+        self._invoices = None
         stored = Stored(self.invoices_dir / invoice.slug(), invoice)
-        for stale in ("sent-test.json", "upo-test.xml"):
+        for stale in ("sent-test.json", "upo-test.xml", "pending-test.json"):
             (stored.dir / stale).unlink(missing_ok=True)
         write(stored.dir / "invoice.json", invoice.to_json())
         write(stored.xml_path, xml)
@@ -210,7 +234,23 @@ class Workspace:
         write(stored.dir / f"sent-{env.value}.json", record.to_json())
         if sent.upo is not None:
             write(stored.dir / f"upo-{env.value}.xml", sent.upo)
+        self.clear_pending(stored, env)
         return record
+
+    def record_pending(
+        self, stored: Stored, env: Env, session_reference: str, invoice_reference: str, sent_number: str
+    ) -> PendingRecord:
+        record = PendingRecord(
+            session_reference=session_reference,
+            invoice_reference=invoice_reference,
+            sent_at=self.clock(),
+            sent_number=sent_number,
+        )
+        write(stored.dir / f"pending-{env.value}.json", record.to_json())
+        return record
+
+    def clear_pending(self, stored: Stored, env: Env) -> None:
+        (stored.dir / f"pending-{env.value}.json").unlink(missing_ok=True)
 
     # -- PDFs
 
