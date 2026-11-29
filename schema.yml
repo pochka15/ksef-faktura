@@ -1,0 +1,1502 @@
+openapi: 3.1.0
+info:
+  title: ksef
+  version: 0.2.0
+paths:
+  /api/compare:
+    get:
+      operationId: compare
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+          enum:
+          - demo
+          - prod
+          - test
+        required: true
+      - in: query
+        name: ksef_number
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - compare
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompareReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/draft:
+    post:
+      operationId: draft
+      tags:
+      - draft
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormReqInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/draft/pdf:
+    post:
+      operationId: draft_pdf
+      tags:
+      - draft
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormReqInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/fetch:
+    post:
+      operationId: fetch
+      tags:
+      - fetch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FetchReqInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FetchReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/invoice:
+    get:
+      operationId: invoice
+      parameters:
+      - in: query
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoice
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/invoice/pdf:
+    get:
+      operationId: invoice_pdf
+      parameters:
+      - in: query
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoice
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/nbp:
+    post:
+      operationId: nbp
+      tags:
+      - nbp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NbpReqInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NbpReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/open:
+    post:
+      operationId: open_pdf
+      tags:
+      - open
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NumberReqInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/plan:
+    get:
+      operationId: plan
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+          enum:
+          - demo
+          - prod
+          - test
+        required: true
+      - in: query
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - plan
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/save:
+    post:
+      operationId: save
+      tags:
+      - save
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormReqInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/send:
+    post:
+      operationId: send
+      tags:
+      - send
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendReqInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendReply'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+  /api/state:
+    get:
+      operationId: state
+      tags:
+      - state
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/State'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorReply'
+          description: ''
+components:
+  schemas:
+    BuyerView:
+      properties:
+        key:
+          title: Key
+          type: string
+        name:
+          title: Name
+          type: string
+        nip:
+          title: Nip
+          type: string
+        currency:
+          title: Currency
+          type: string
+      required:
+      - key
+      - name
+      - nip
+      - currency
+      title: BuyerView
+      type: object
+    CompareReply:
+      properties:
+        ours:
+          title: Ours
+          type: string
+        reference:
+          title: Reference
+          type: string
+        consistent:
+          title: Consistent
+          type: boolean
+        missing:
+          items:
+            type: string
+          title: Missing
+          type: array
+        extra:
+          items:
+            type: string
+          title: Extra
+          type: array
+        different:
+          items:
+            $ref: '#/components/schemas/Diff'
+          title: Different
+          type: array
+        varying:
+          items:
+            $ref: '#/components/schemas/Diff'
+          title: Varying
+          type: array
+      required:
+      - ours
+      - reference
+      - consistent
+      - missing
+      - extra
+      - different
+      - varying
+      title: CompareReply
+      type: object
+    Correction:
+      additionalProperties: false
+      description: 'What a correcting invoice corrects: the original''s lines (and
+        buyer) before the correction.'
+      properties:
+        reason:
+          title: Reason
+          type: string
+        original:
+          $ref: '#/components/schemas/Original'
+        before:
+          items:
+            $ref: '#/components/schemas/Line'
+          title: Before
+          type: array
+        buyer_before:
+          anyOf:
+          - $ref: '#/components/schemas/Party'
+          - type: 'null'
+          default: null
+      required:
+      - reason
+      - original
+      - before
+      - buyer_before
+      title: Correction
+      type: object
+    CorrectionRef:
+      properties:
+        number:
+          title: Number
+          type: string
+        slug:
+          title: Slug
+          type: string
+      required:
+      - number
+      - slug
+      title: CorrectionRef
+      type: object
+    CorrectionView:
+      properties:
+        reason:
+          title: Reason
+          type: string
+        original:
+          $ref: '#/components/schemas/Original'
+        original_slug:
+          title: Original Slug
+          type: string
+        before:
+          items:
+            $ref: '#/components/schemas/LineView'
+          title: Before
+          type: array
+        before_gross:
+          title: Before Gross
+          type: string
+        after_gross:
+          title: After Gross
+          type: string
+        buyer_before:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Buyer Before
+      required:
+      - reason
+      - original
+      - original_slug
+      - before
+      - before_gross
+      - after_gross
+      - buyer_before
+      title: CorrectionView
+      type: object
+    Diff:
+      properties:
+        path:
+          title: Path
+          type: string
+        ours:
+          title: Ours
+          type: string
+        reference:
+          title: Reference
+          type: string
+      required:
+      - path
+      - ours
+      - reference
+      title: Diff
+      type: object
+    DraftReply:
+      description: 'Live preview of the form: resolved fields, totals as printed,
+        and what would block saving.'
+      properties:
+        invoice:
+          $ref: '#/components/schemas/Invoice'
+        rows:
+          items:
+            anyOf:
+            - type: string
+            - type: 'null'
+          title: Rows
+          type: array
+        totals:
+          $ref: '#/components/schemas/TotalsView'
+        errors:
+          items:
+            type: string
+          title: Errors
+          type: array
+        warnings:
+          items:
+            type: string
+          title: Warnings
+          type: array
+        pdf_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Pdf Name
+        exists:
+          title: Exists
+          type: boolean
+        last:
+          anyOf:
+          - $ref: '#/components/schemas/LastInvoice'
+          - type: 'null'
+      required:
+      - invoice
+      - rows
+      - totals
+      - errors
+      - warnings
+      - pdf_name
+      - exists
+      - last
+      title: DraftReply
+      type: object
+    ErrorReply:
+      properties:
+        error:
+          title: Error
+          type: string
+      required:
+      - error
+      title: ErrorReply
+      type: object
+    ExchangeRate:
+      additionalProperties: false
+      description: NBP average rate (table A) of the last business day before the
+        sale date (art. 31a ustawy o VAT).
+      properties:
+        rate:
+          title: Rate
+          type: string
+        table:
+          title: Table
+          type: string
+        date:
+          format: date
+          title: Date
+          type: string
+      required:
+      - rate
+      - table
+      - date
+      title: ExchangeRate
+      type: object
+    FetchReply:
+      properties:
+        count:
+          title: Count
+          type: integer
+        fetched:
+          items:
+            $ref: '#/components/schemas/FetchedView'
+          title: Fetched
+          type: array
+      required:
+      - count
+      - fetched
+      title: FetchReply
+      type: object
+    FetchReqInput:
+      additionalProperties: false
+      properties:
+        env:
+          enum:
+          - test
+          - demo
+          - prod
+          title: Env
+          type: string
+        days:
+          default: 90
+          title: Days
+          type: integer
+      required:
+      - env
+      title: FetchReq
+      type: object
+    FetchedView:
+      additionalProperties: false
+      properties:
+        env:
+          title: Env
+          type: string
+        ksef_number:
+          title: Ksef Number
+          type: string
+        number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Number
+        issue_date:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Issue Date
+        buyer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Buyer
+        gross:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Gross
+      required:
+      - env
+      - ksef_number
+      - number
+      - issue_date
+      - buyer
+      - gross
+      title: FetchedView
+      type: object
+    FormInput:
+      additionalProperties: false
+      description: The invoice form. Empty fields are null and get the usual defaults;
+        amounts are typed text.
+      properties:
+        buyer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Buyer
+        language:
+          anyOf:
+          - $ref: '#/components/schemas/LangInput'
+          - type: 'null'
+          default: null
+        number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Number
+        issue_date:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          default: null
+          title: Issue Date
+        sale_date:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          default: null
+          title: Sale Date
+        due_date:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          default: null
+          title: Due Date
+        place:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Place
+        currency:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Currency
+        exchange_rate:
+          anyOf:
+          - $ref: '#/components/schemas/FormRateInput'
+          - type: 'null'
+          default: null
+        lines:
+          default: []
+          items:
+            $ref: '#/components/schemas/FormLineInput'
+          title: Lines
+          type: array
+        replaces:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Replaces
+        corrects:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Corrects
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Reason
+      title: Form
+      type: object
+    FormLineInput:
+      additionalProperties: false
+      properties:
+        name:
+          default: ''
+          title: Name
+          type: string
+        quantity:
+          default: ''
+          title: Quantity
+          type: string
+        unit:
+          default: ''
+          title: Unit
+          type: string
+        net_price:
+          default: ''
+          title: Net Price
+          type: string
+        vat:
+          default: ''
+          title: Vat
+          type: string
+        pkwiu:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Pkwiu
+      title: FormLine
+      type: object
+    FormRateInput:
+      additionalProperties: false
+      description: 'The exchange rate as typed: `4,3128`, `147/A/NBP/2026`, `2026-07-31`.'
+      properties:
+        rate:
+          default: ''
+          title: Rate
+          type: string
+        table:
+          default: ''
+          title: Table
+          type: string
+        date:
+          default: ''
+          title: Date
+          type: string
+      title: FormRate
+      type: object
+    FormReqInput:
+      additionalProperties: false
+      properties:
+        form:
+          $ref: '#/components/schemas/FormInput'
+      required:
+      - form
+      title: FormReq
+      type: object
+    Invoice:
+      additionalProperties: false
+      properties:
+        number:
+          title: Number
+          type: string
+        issue_date:
+          format: date
+          title: Issue Date
+          type: string
+        sale_date:
+          format: date
+          title: Sale Date
+          type: string
+        due_date:
+          format: date
+          title: Due Date
+          type: string
+        place:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Place
+        language:
+          $ref: '#/components/schemas/Lang'
+        seller:
+          $ref: '#/components/schemas/Seller'
+        buyer:
+          $ref: '#/components/schemas/Party'
+        lines:
+          items:
+            $ref: '#/components/schemas/Line'
+          title: Lines
+          type: array
+        currency:
+          default: PLN
+          title: Currency
+          type: string
+        exchange_rate:
+          anyOf:
+          - $ref: '#/components/schemas/ExchangeRate'
+          - type: 'null'
+          default: null
+        correction:
+          anyOf:
+          - $ref: '#/components/schemas/Correction'
+          - type: 'null'
+          default: null
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+      required:
+      - number
+      - issue_date
+      - sale_date
+      - due_date
+      - place
+      - language
+      - seller
+      - buyer
+      - lines
+      - currency
+      - exchange_rate
+      - correction
+      - created_at
+      title: Invoice
+      type: object
+    InvoiceReply:
+      description: One invoice with its checks and where it was sent.
+      properties:
+        invoice:
+          $ref: '#/components/schemas/Invoice'
+        summary:
+          $ref: '#/components/schemas/Summary'
+        lines:
+          items:
+            $ref: '#/components/schemas/LineView'
+          title: Lines
+          type: array
+        totals:
+          $ref: '#/components/schemas/TotalsView'
+        errors:
+          items:
+            type: string
+          title: Errors
+          type: array
+        warnings:
+          items:
+            type: string
+          title: Warnings
+          type: array
+        sent:
+          additionalProperties:
+            $ref: '#/components/schemas/SentRecord'
+          title: Sent
+          type: object
+        dir:
+          title: Dir
+          type: string
+        pdf:
+          title: Pdf
+          type: string
+        locked:
+          title: Locked
+          type: boolean
+        correction:
+          anyOf:
+          - $ref: '#/components/schemas/CorrectionView'
+          - type: 'null'
+        corrections:
+          items:
+            $ref: '#/components/schemas/CorrectionRef'
+          title: Corrections
+          type: array
+        cannot_correct:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cannot Correct
+      required:
+      - invoice
+      - summary
+      - lines
+      - totals
+      - errors
+      - warnings
+      - sent
+      - dir
+      - pdf
+      - locked
+      - correction
+      - corrections
+      - cannot_correct
+      title: InvoiceReply
+      type: object
+    Lang:
+      enum:
+      - pl
+      - en
+      title: Lang
+      type: string
+    LangInput:
+      enum:
+      - pl
+      - en
+      title: Lang
+      type: string
+    LastInvoice:
+      properties:
+        number:
+          title: Number
+          type: string
+        buyer:
+          title: Buyer
+          type: string
+        lines:
+          items:
+            $ref: '#/components/schemas/Line'
+          title: Lines
+          type: array
+      required:
+      - number
+      - buyer
+      - lines
+      title: LastInvoice
+      type: object
+    Line:
+      additionalProperties: false
+      properties:
+        name:
+          title: Name
+          type: string
+        quantity:
+          title: Quantity
+          type: string
+        unit:
+          title: Unit
+          type: string
+        net_price:
+          title: Net Price
+          type: string
+        vat:
+          $ref: '#/components/schemas/Vat'
+        pkwiu:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Pkwiu
+      required:
+      - name
+      - quantity
+      - unit
+      - net_price
+      - vat
+      - pkwiu
+      title: Line
+      type: object
+    LineView:
+      additionalProperties: false
+      properties:
+        name:
+          title: Name
+          type: string
+        quantity:
+          title: Quantity
+          type: string
+        unit:
+          title: Unit
+          type: string
+        net_price:
+          title: Net Price
+          type: string
+        vat:
+          title: Vat
+          type: string
+        net:
+          title: Net
+          type: string
+      required:
+      - name
+      - quantity
+      - unit
+      - net_price
+      - vat
+      - net
+      title: LineView
+      type: object
+    NbpReply:
+      properties:
+        rate:
+          title: Rate
+          type: string
+        table:
+          title: Table
+          type: string
+        date:
+          format: date
+          title: Date
+          type: string
+      required:
+      - rate
+      - table
+      - date
+      title: NbpReply
+      type: object
+    NbpReqInput:
+      additionalProperties: false
+      properties:
+        currency:
+          title: Currency
+          type: string
+        sale_date:
+          format: date
+          title: Sale Date
+          type: string
+      required:
+      - currency
+      - sale_date
+      title: NbpReq
+      type: object
+    NumberReqInput:
+      additionalProperties: false
+      properties:
+        number:
+          title: Number
+          type: string
+      required:
+      - number
+      title: NumberReq
+      type: object
+    OpenReply:
+      properties:
+        pdf:
+          title: Pdf
+          type: string
+      required:
+      - pdf
+      title: OpenReply
+      type: object
+    Original:
+      additionalProperties: false
+      description: The corrected invoice as it is in KSeF (FA(3) `DaneFaKorygowanej`).
+      properties:
+        number:
+          title: Number
+          type: string
+        issue_date:
+          format: date
+          title: Issue Date
+          type: string
+        ksef_number:
+          title: Ksef Number
+          type: string
+      required:
+      - number
+      - issue_date
+      - ksef_number
+      title: Original
+      type: object
+    Party:
+      additionalProperties: false
+      description: |-
+        Seller or buyer. Addresses are two free-text lines (FA(3) `AdresL1` / `AdresL2`). Polish parties have a
+        `nip`; foreign buyers a `tax_id` (EU VAT number or any other tax number) instead.
+      properties:
+        name:
+          title: Name
+          type: string
+        nip:
+          default: ''
+          title: Nip
+          type: string
+        tax_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Tax Id
+        address_line1:
+          title: Address Line1
+          type: string
+        address_line2:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Address Line2
+        country:
+          default: PL
+          title: Country
+          type: string
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Phone
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Email
+      required:
+      - name
+      - nip
+      - tax_id
+      - address_line1
+      - address_line2
+      - country
+      - phone
+      - email
+      title: Party
+      type: object
+    PlanReply:
+      properties:
+        summary:
+          title: Summary
+          type: string
+        confirm:
+          title: Confirm
+          type: string
+      required:
+      - summary
+      - confirm
+      title: PlanReply
+      type: object
+    SaveReply:
+      properties:
+        pdf:
+          title: Pdf
+          type: string
+        warnings:
+          items:
+            type: string
+          title: Warnings
+          type: array
+        invoice:
+          $ref: '#/components/schemas/Summary'
+      required:
+      - pdf
+      - warnings
+      - invoice
+      title: SaveReply
+      type: object
+    Seller:
+      additionalProperties: false
+      properties:
+        name:
+          title: Name
+          type: string
+        nip:
+          default: ''
+          title: Nip
+          type: string
+        tax_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Tax Id
+        address_line1:
+          title: Address Line1
+          type: string
+        address_line2:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Address Line2
+        country:
+          default: PL
+          title: Country
+          type: string
+        phone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Phone
+        email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Email
+        bank_account:
+          title: Bank Account
+          type: string
+        bank_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Bank Name
+        swift:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Swift
+        issuer_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Issuer Name
+      required:
+      - name
+      - nip
+      - tax_id
+      - address_line1
+      - address_line2
+      - country
+      - phone
+      - email
+      - bank_account
+      - bank_name
+      - swift
+      - issuer_name
+      title: Seller
+      type: object
+    SellerView:
+      properties:
+        name:
+          title: Name
+          type: string
+        nip:
+          title: Nip
+          type: string
+      required:
+      - name
+      - nip
+      title: SellerView
+      type: object
+    SendReply:
+      properties:
+        sent:
+          $ref: '#/components/schemas/SentRecord'
+        log:
+          items:
+            type: string
+          title: Log
+          type: array
+      required:
+      - sent
+      - log
+      title: SendReply
+      type: object
+    SendReqInput:
+      additionalProperties: false
+      properties:
+        number:
+          title: Number
+          type: string
+        env:
+          enum:
+          - test
+          - demo
+          - prod
+          title: Env
+          type: string
+        confirm:
+          title: Confirm
+          type: string
+      required:
+      - number
+      - env
+      - confirm
+      title: SendReq
+      type: object
+    SentRecord:
+      additionalProperties: false
+      description: '`sent-<env>.json`: what KSeF answered.'
+      properties:
+        ksef_number:
+          title: Ksef Number
+          type: string
+        session_reference:
+          title: Session Reference
+          type: string
+        invoice_reference:
+          title: Invoice Reference
+          type: string
+        sent_at:
+          format: date-time
+          title: Sent At
+          type: string
+        sent_number:
+          title: Sent Number
+          type: string
+      required:
+      - ksef_number
+      - session_reference
+      - invoice_reference
+      - sent_at
+      - sent_number
+      title: SentRecord
+      type: object
+    State:
+      description: 'Everything the page shows around the editor: who we are, buyers,
+        invoices, fetched XML.'
+      properties:
+        seller:
+          $ref: '#/components/schemas/SellerView'
+        buyers:
+          items:
+            $ref: '#/components/schemas/BuyerView'
+          title: Buyers
+          type: array
+        default_buyer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Default Buyer
+        language:
+          $ref: '#/components/schemas/Lang'
+        test_nip:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Test Nip
+        envs:
+          items:
+            enum:
+            - test
+            - demo
+            - prod
+            type: string
+          title: Envs
+          type: array
+        tokens:
+          additionalProperties:
+            type: boolean
+          title: Tokens
+          type: object
+        config_path:
+          title: Config Path
+          type: string
+        output_dir:
+          title: Output Dir
+          type: string
+        config_problems:
+          items:
+            type: string
+          title: Config Problems
+          type: array
+        today:
+          format: date
+          title: Today
+          type: string
+        invoices:
+          items:
+            $ref: '#/components/schemas/Summary'
+          title: Invoices
+          type: array
+        fetched:
+          items:
+            $ref: '#/components/schemas/FetchedView'
+          title: Fetched
+          type: array
+      required:
+      - seller
+      - buyers
+      - default_buyer
+      - language
+      - test_nip
+      - envs
+      - tokens
+      - config_path
+      - output_dir
+      - config_problems
+      - today
+      - invoices
+      - fetched
+      title: State
+      type: object
+    Summary:
+      additionalProperties: false
+      description: One stored invoice in a list (also the `summary` of JSON jobs).
+      properties:
+        number:
+          title: Number
+          type: string
+        slug:
+          title: Slug
+          type: string
+        issue_date:
+          format: date
+          title: Issue Date
+          type: string
+        buyer:
+          title: Buyer
+          type: string
+        language:
+          $ref: '#/components/schemas/Lang'
+        lines:
+          title: Lines
+          type: integer
+        net:
+          title: Net
+          type: string
+        vat:
+          title: Vat
+          type: string
+        gross:
+          title: Gross
+          type: string
+        gross_text:
+          title: Gross Text
+          type: string
+        currency:
+          title: Currency
+          type: string
+        corrects:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Corrects
+        sent:
+          additionalProperties:
+            type: string
+          title: Sent
+          type: object
+      required:
+      - number
+      - slug
+      - issue_date
+      - buyer
+      - language
+      - lines
+      - net
+      - vat
+      - gross
+      - gross_text
+      - currency
+      - corrects
+      - sent
+      title: Summary
+      type: object
+    TotalsView:
+      additionalProperties: false
+      description: Totals as printed, in the invoice currency. For a correction these
+        are the differences.
+      properties:
+        net:
+          title: Net
+          type: string
+        vat:
+          title: Vat
+          type: string
+        gross:
+          title: Gross
+          type: string
+        currency:
+          title: Currency
+          type: string
+        in_words:
+          title: In Words
+          type: string
+        vat_pln:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Vat Pln
+        correction:
+          title: Correction
+          type: boolean
+        refund:
+          title: Refund
+          type: boolean
+        due:
+          title: Due
+          type: string
+      required:
+      - net
+      - vat
+      - gross
+      - currency
+      - in_words
+      - vat_pln
+      - correction
+      - refund
+      - due
+      title: TotalsView
+      type: object
+    Vat:
+      description: The VAT rates this app issues. Values are FA(3) `P_12`. Declaration
+        order = order of the `P_13_x` sums.
+      enum:
+      - '23'
+      - '8'
+      - '5'
+      - np I
+      - np II
+      title: Vat
+      type: string

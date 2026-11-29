@@ -18,17 +18,16 @@ Rules (they override anything else, including later steps):
   that plain `ksef` opens is for me, later). The actions are described in `tutorials/05-json-mode.md`.
 
 1. Install
-   - Check: macOS (`sw_vers`), `uname -m` (arm64 = Apple Silicon), and `xmllint --version` (built into macOS).
+   - Check: macOS (`sw_vers`) and `uv --version` (if missing: `brew install uv`, or the installer from
+     https://docs.astral.sh/uv/).
    - Is `ksef` already installed? `type ksef`, then `ksef help`. If it works, skip to step 2.
-   - I got a zip with a `ksef` binary in it: unzip it if I haven't yet. Remove the download quarantine, or macOS
-     refuses to run it: `xattr -d com.apple.quarantine ./ksef` ("No such xattr" just means it was not there). Copy it to
-     `~/.local/bin/ksef` (create the directory). If `~/.local/bin` is not on my PATH, propose adding
-     `export PATH="$HOME/.local/bin:$PATH"` to ~/.zshrc and ask first. The binary is built for Apple Silicon
-     unless the zip name says `universal`; on an Intel Mac without a universal build, tell me to ask the
-     person who sent it for one.
-   - I have the source folder instead: check `cargo --version` (if missing: `brew install rustup && rustup-init
-     -y`, then `source ~/.cargo/env`), then `make install` in that folder (puts `ksef` in ~/.cargo/bin).
-     `make test` there is a good extra check: it proves this build produces the expected XML.
+   - I got a zip: unzip it if I haven't yet and put the folder somewhere permanent (e.g. `~/ksef`). In it run
+     `uv sync` (downloads Python and the dependencies once). Then make the command available: create
+     `~/.local/bin/ksef` containing `#!/bin/sh` and `exec uv run --project "<that folder>" ksef "$@"`, `chmod +x`
+     it. If `~/.local/bin` is not on my PATH, propose adding `export PATH="$HOME/.local/bin:$PATH"` to
+     ~/.zshrc and ask first.
+   - I have the source folder instead: `make setup` (needs Node via nvm and pnpm only to rebuild the page; a zip
+     already contains the built page). `make test` there proves this build produces the expected XML.
    - Verify: `ksef paths`.
 
 2. A first config from what I already have

@@ -3,3 +3,9 @@
 web/node_modules/
 .DS_Store
 /playground/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+web/dist/
+/dist/

@@ -1,79 +1,69 @@
-# ksef: invoices as PDF + FA(3) XML, sent to KSeF only on request.
-# `make help` lists targets. Pass CLI arguments with ARGS, e.g. `make run ARGS="token --env test"`.
-
+.PHONY: dist help setup dev start build-web gen test check lint format golden preview scratch
+# Vite needs a recent Node; use the version pinned in .nvmrc when nvm is around.
+NODE := [ -s "$$HOME/.nvm/nvm.sh" ] && . "$$HOME/.nvm/nvm.sh" >/dev/null && nvm use >/dev/null;
 ARGS ?=
+# Ports of `make dev` (the API, and Vite which proxies /api to it).
+export KSEF_API_PORT ?= 4848
+export KSEF_WEB_PORT ?= 4849
+# `make dev` works on a scratch data folder (example config, offline: no KSeF, NBP or Keychain). Override to
+# work on real data: `make dev KSEF_HOME=~/.config/ksef KSEF_OFFLINE=0`.
+SCRATCH := $(CURDIR)/playground/home
 
-.PHONY: help build run test lint fmt install golden preview dist web-setup web web-dev web-fmt
+help:       ## list targets
+	@grep -E '^[a-z-]+:.*##' Makefile | sed 's/:.*##/ -/'
 
-help:
-	@echo "make run [ARGS=...]  run the app (no ARGS: the browser page + terminal menu)"
-	@echo "make test            unit tests, incl. the FA(3) schema check and a golden XML (no network)"
-	@echo "make golden          rewrite tests/fixtures/golden-fa3*.xml after an intended XML change; review the diff!"
-	@echo "make preview         render sample PDFs (pl, en) into ./target/preview"
-	@echo "make lint            clippy + format check"
-	@echo "make fmt             format the code"
-	@echo "make build           release build"
-	@echo "make install         install the 'ksef' binary into ~/.cargo/bin"
-	@echo "make dist            zip the binary + INSTALL_PROMPT.md + tutorials into target/dist to share (universal if the Intel target is installed)"
-	@echo "make web-setup       install the pinned Svelte/Vite packages (Node 18+, pnpm); only to change web/"
-	@echo "make web             build web/ into src/assets/index.html (embedded in the binary; commit it)"
-	@echo "make web-dev         Vite dev server; run 'ksef --no-open' too and open Vite's URL with the same ?t=..."
-	@echo "make web-fmt         prettier on web/"
+setup:      ## python and web dependencies
+	uv sync
+	$(NODE) cd web && pnpm install --frozen-lockfile
 
-build:
-	cargo build --release
+scratch:    ## a scratch data folder with the example config, in playground/home
+	@mkdir -p $(SCRATCH) && [ -e $(SCRATCH)/config.json ] || cp examples/config.example.json $(SCRATCH)/config.json
 
-run:
-	cargo run -q -- $(ARGS)
+dev: scratch ## Django :4848 + Vite with hot reload :4849 on scratch data, test envs on, offline (open http://localhost:4849)
+	KSEF_HOME=$${KSEF_HOME:-$(SCRATCH)} KSEF_OFFLINE=$${KSEF_OFFLINE:-1} $(NODE) mprocs
 
-test:
-	cargo test
+start: build-web ## build the UI and run ksef on your data (page + terminal menu); ARGS="--test-envs --no-open"
+	uv run ksef $(ARGS)
 
-golden:
-	UPDATE_GOLDEN=1 cargo test -q golden
+build-web:  ## build the UI into web/dist (served by Django)
+	$(NODE) cd web && pnpm build
+
+gen:        ## OpenAPI schema from the pydantic models, then the TypeScript types
+	uv run manage.py spectacular --file schema.yml --validate
+	$(NODE) cd web && pnpm gen
+
+test:       ## python tests (no network, no Keychain)
+	uv run pytest
+
+check:      ## load and validate config.json and every stored invoice in the data folder
+	uv run check
+
+lint:       ## ruff, pyright, schema up to date, prettier, eslint, tsc
+	uv run ruff check src tests_py
+	uv run ruff format --check src tests_py
+	uv run basedpyright
+	uv run manage.py spectacular --validate | diff -q - schema.yml >/dev/null || (echo "schema.yml is stale: make gen" && exit 1)
+	@if [ -f web/package.json ] && grep -q '"typecheck"' web/package.json; then $(NODE) cd web && pnpm format:check && pnpm lint && pnpm typecheck; fi
+
+format:     ## ruff format + prettier
+	uv run ruff check --fix -q src tests_py
+	uv run ruff format src tests_py
+	@if [ -f web/package.json ] && grep -q '"typecheck"' web/package.json; then $(NODE) cd web && pnpm format; fi
+
+golden:     ## rewrite tests/fixtures/golden-fa3*.xml after an intended XML change; review the diff!
+	UPDATE_GOLDEN=1 uv run pytest -q tests_py/test_xml.py
 	git diff --stat -- tests/fixtures/ || true
 
-preview:
+preview:    ## render sample PDFs (pl, en, foreign) into ./target/preview
 	mkdir -p target/preview
-	KSEF_PDF_PREVIEW=target/preview cargo test -q -- renders_both_languages foreign_invoices_show
+	KSEF_PDF_PREVIEW=target/preview uv run pytest -q tests_py/test_pdf.py
 	@echo "open target/preview/sample-pl.pdf"
 
-lint:
-	cargo clippy --all-targets -- -D warnings
-	cargo fmt --check
+FILES := src examples tutorials tests/fixtures pyproject.toml uv.lock manage.py schema.yml LICENSE README.md INSTALL_PROMPT.md .python-version
 
-fmt:
-	cargo fmt
-
-install:
-	cargo install --path .
-
-# Universal (Apple Silicon + Intel) when `rustup target add x86_64-apple-darwin` was done once; else Apple Silicon only.
-# Paths compiled into panic messages would show this machine's home directory; map it to `~`.
-dist: export RUSTFLAGS = --remap-path-prefix=$(HOME)=~
-dist:
-	cargo build --release
-	rm -rf target/dist && mkdir -p target/dist/ksef
-	@if rustup target list --installed | grep -q x86_64-apple-darwin; then \
-		cargo build --release --target x86_64-apple-darwin && \
-		lipo -create -output target/dist/ksef/ksef target/release/ksef target/x86_64-apple-darwin/release/ksef && \
-		echo universal > target/dist/arch; \
-	else \
-		cp target/release/ksef target/dist/ksef/ksef && echo apple-silicon > target/dist/arch; \
-	fi
-	cp INSTALL_PROMPT.md README.md LICENSE target/dist/ksef/
-	cp -R tutorials examples target/dist/ksef/
-	cd target/dist && zip -qr "ksef-macos-$$(cat arch).zip" ksef && rm arch
-	@ls -lh target/dist/*.zip
-
-web-setup:
-	cd web && pnpm install --frozen-lockfile
-
-web:
-	cd web && pnpm build
-
-web-dev:
-	cd web && pnpm dev
-
-web-fmt:
-	cd web && pnpm exec prettier --write 'src/**/*.{js,svelte}' style.css index.html vite.config.js
+dist: build-web ## dist/ksef.zip: source + built page + INSTALL_PROMPT.md + tutorials, to share
+	rm -rf dist/ksef && mkdir -p dist/ksef/web
+	git ls-files $(FILES) | rsync -a --files-from=- . dist/ksef/
+	cp -R web/dist dist/ksef/web/dist
+	cd dist && rm -f ksef.zip && zip -qr ksef.zip ksef
+	@echo dist/ksef.zip

@@ -2,11 +2,7 @@
 
 ## Install
 
-```bash
-make install
-```
-
-You need Rust (`rustup`). `xmllint` for schema validation ships with macOS.
+See the README or `INSTALL_PROMPT.md`: `uv sync`, then `uv run ksef` (or a `ksef` script on your PATH).
 
 ## Config
 

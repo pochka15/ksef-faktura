@@ -1,0 +1,7 @@
+# `make dev`: Django API on :4848 + Vite on :4849 (proxies /api). Open http://localhost:4849/
+# make sets KSEF_HOME (scratch data), KSEF_OFFLINE, KSEF_API_PORT and KSEF_WEB_PORT.
+procs:
+  api:
+    shell: KSEF_DEBUG=1 KSEF_TEST_ENVS=1 uv run manage.py runserver 127.0.0.1:${KSEF_API_PORT:-4848}
+  web:
+    shell: cd web && pnpm dev --port ${KSEF_WEB_PORT:-4849}

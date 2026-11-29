@@ -15,7 +15,7 @@ On the same page, pick your invoice in the selector and press **Compare** next t
 **Compare with KSeF** on an invoice's page). The result has up to four parts:
 
 - **Only in the KSeF invoice**: the other program put something there that we don't. Paste the output to Claude and decide
-  together whether to add it to `src/xml.rs` (with a `make golden` diff to review).
+  together whether to add it to `src/faktura/xml.py` (with a `make golden` diff to review).
 - **Only in ours**: we send something the other program didn't. Usually harmless, but worth a look.
 - **Different values**: often a buyer name or address written differently in config.json. Copy theirs if it was
   right.

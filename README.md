@@ -32,25 +32,21 @@ Instrukcje są po angielsku (poniżej i w [tutorials/](tutorials/)). Najproście
 
 ## Install
 
-**From a release** (Apple Silicon Macs):
+**From a release** (any Mac with [uv](https://docs.astral.sh/uv/), `brew install uv`):
 
-1. Download `ksef-macos-apple-silicon.zip` from
-   [Releases](https://github.com/pochka15/ksef-faktura/releases/latest) and unzip it.
-2. The binary is not signed by Apple, so macOS blocks it until you remove the download quarantine:
-   ```bash
-   xattr -d com.apple.quarantine ksef/ksef
-   ```
-3. Put it on your PATH, e.g. `mkdir -p ~/.local/bin && cp ksef/ksef ~/.local/bin/` (and add
-   `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` if it is not there yet).
+1. Download the zip from [Releases](https://github.com/pochka15/ksef-faktura/releases/latest) and unzip it.
+2. In the folder: `uv sync`, then `uv run ksef`. To get a plain `ksef` command, put a script on your PATH:
+   `exec uv run --project /path/to/folder ksef "$@"`.
 
 Or let Claude Code do all of it, including your config: open the unzipped folder in Claude Code and say
 "follow [INSTALL_PROMPT.md](INSTALL_PROMPT.md)". It asks before anything is sent to KSeF.
 
-**From source** (Rust 1.85+, any Mac):
+**From source:**
 
 ```bash
 git clone https://github.com/pochka15/ksef-faktura && cd ksef-faktura
-make install        # puts `ksef` in ~/.cargo/bin
+make setup          # Python and web dependencies (Node 24 via nvm, pnpm)
+make start          # builds the page and serves it on http://localhost:4851
 ```
 
 ## Use
@@ -92,7 +88,7 @@ Tokens live in the macOS Keychain, not in files. Your invoices and config stay i
 
 ### Not supported (yet)
 
-- Other systems than macOS (it uses the Keychain, `xmllint` and `open`).
+- Other systems than macOS (it uses the Keychain and `open`).
 - Payment methods other than bank transfer; split payment (MPP), cash accounting, reverse charge, margin
   schemes, VAT exemptions (`zw`), 0% rates, advance invoices.
 - A second correction of the same invoice, correcting a correction or the seller's own data.
@@ -102,32 +98,26 @@ Issues and pull requests are welcome.
 
 ## Building a release zip
 
-`make dist` writes `target/dist/ksef-macos-apple-silicon.zip` (~15 MB): the binary, `INSTALL_PROMPT.md`, the
-tutorials, the example config and the license. Send it any way you like, or attach it to a GitHub release. For
-Intel Macs, run `rustup target add x86_64-apple-darwin` once; `make dist` then builds a universal zip.
+`make dist` builds the page and writes `dist/ksef.zip`: the source, the built page, `INSTALL_PROMPT.md`, the
+tutorials, the example config and the license. Send it any way you like, or attach it to a GitHub release.
 
 ## Layout
 
-`src/`: `money` / `ids` / `words` / `i18n` (values, checksums, amount in words), `invoice` (model),
-`xml` (FA(3)), `pdf` + `assets/invoice.typ` (embedded Typst), `validate` (own rules + XSD via `xmllint`),
-`inspect` (compare two XMLs), `ksef/` (API client: `http`, `crypto`, `client`), `config`, `store`, `keychain`,
-`editor`, `draft` (invoice-building commands), `app` (operations), `api` + `server` (the page's endpoints and
-the localhost HTTP server), `shell` (terminal menu), `job` (JSON), `main`.
+```
+src/faktura/     pure core: models, money, FA(3) XML, PDF (Typst), validation, comparison. No IO.
+src/ksef_api/    network: KSeF client and crypto, NBP rates
+src/workspace/   disk and Keychain: store, operations, JSON jobs, `ksef` and `check` commands
+src/server/      Django REST glue and the OpenAPI schema (schema.yml)
+web/             React 19 + Vite + shadcn + TanStack Query; types generated from schema.yml
+```
 
-`web/`: the page, Svelte 5 + Vite (`App.svelte` routes; `Editor`, `Invoice`, `Ksef`, `Invoices` are the
-pages). `make web` builds it into `src/assets/index.html`, which is committed and embedded in the binary, so
-building the app needs no Node. Only to change the page: Node 18+ and pnpm, `make web-setup`, then `make web`.
-
-Unit tests sit next to the code; `make test` needs no network. `tests/fixtures/golden-fa3*.xml` are the exact
-XML the app produces for fixed samples (PLN, EUR with np I, a correction). If they change, the bytes sent to
-KSeF changed.
+`make test` needs no network. `tests/fixtures/golden-fa3*.xml` are the exact XML the app produces for fixed
+samples (PLN, EUR with np I, a correction). If they change, the bytes sent to KSeF changed.
 
 ## License
 
 MIT, see [LICENSE](LICENSE). Bundled third-party files keep their own terms:
 
-- Liberation Sans, in the PDF: SIL Open Font License 1.1 ([assets/fonts/LICENSE-LiberationSans](assets/fonts/LICENSE-LiberationSans)).
-- Bricolage Grotesque, on the page (embedded in `src/assets/index.html`): SIL Open Font License 1.1
-  ([web/LICENSE-BricolageGrotesque](web/LICENSE-BricolageGrotesque)).
-- `assets/xsd/`: the official FA(3) 1-0E schemas published by the Ministry of Finance, unchanged, from
+- Liberation Sans, in the PDF: SIL Open Font License 1.1 ([src/faktura/assets/fonts/LICENSE-LiberationSans](src/faktura/assets/fonts/LICENSE-LiberationSans)).
+- `src/faktura/assets/xsd/`: the official FA(3) 1-0E schemas published by the Ministry of Finance, unchanged, from
   [CIRFMF/ksef-api](https://github.com/CIRFMF/ksef-api/tree/main/faktury/schemy/FA).
